@@ -11,6 +11,11 @@ PROMISE = r"discount|refund|cashback|free|छूट|தள்ளுபடி"
 PREPAID = r"online|upi|prepaid|ऑनलाइन|ஆன்லைன"
 RTO = r"never ordered|cancel|don'?t want|return it|order hi nahi|nahi chahiye|wapas|नहीं चाहिए|नहीं किया|रद्द|வேண்டாம்|ரத்து|செய்யவில்லை"
 YES = r"^\W*(yes|haan|ha|ok|correct)\b|^\W*(हाँ|ஆம்)"
+# Phrases that say what the customer does NOT want
+NOT_RTO = r"(don'?t|do not|not to) (cancel|return)|(cancel|return|wapas) (mat|nahi)\b"
+NOT_PREPAID = r"(not|don'?t)( want to)?( pay)? online|online nahi|(will|i'll) pay (by |in )?cash"
+NOT_DAY = r"(\bnot|don'?t come|do not come) (today|tomorrow|day after tomorrow)( (morning|afternoon|evening))?|\b(aaj|kal|parso) nahi\b"
+NO = r"^\W*(no|nahi|wrong|नहीं|இல்லை)\W*$"
 DAYS = [(2, r"day after|\bparso|परसों|மறுநாள்"), (1, r"tomorrow|\bkal\b|कल|நாளை"), (0, r"\btoday\b|\baaj\b|आज|இன்று")]
 SLOTS = {"morning": r"morning|subah|सुबह|காலை", "afternoon": r"afternoon|dopahar|दोपहर|மதியம்", "evening": r"evening|sha+m|शाम|மாலை"}
 
@@ -36,6 +41,8 @@ TEXT = {
  "CUSTOMER_REFUSED": ["Your {brand} order was not accepted. Do you still want it? If yes, tell us the day and time.", "Aapka {brand} order accept nahi hua. Kya abhi bhi chahiye? Din aur time batayein.", "आपका {brand} ऑर्डर स्वीकार नहीं हुआ। क्या अभी भी चाहिए? दिन और समय बताइए।", "உங்கள் {brand} ஆர்டர் பெறப்படவில்லை. இன்னும் வேண்டுமா? நாள், நேரம் சொல்லுங்கள்."],
  "FUTURE_DELIVERY_REQUESTED": ["You asked for a later delivery of your {brand} order. Which day and time?", "{brand} order baad mein chahiye tha. Kaunsa din aur time?", "आपने {brand} ऑर्डर बाद में माँगा था। कौन सा दिन और समय?", "{brand} ஆர்டரைப் பின்னர் கேட்டீர்கள். எந்த நாள், நேரம்?"],
  "COD_NOT_READY": ["Cash was not ready for your {brand} order. Pay online, or choose a new day and time?", "{brand} order ke liye cash ready nahi tha. Online pay karenge ya naya din aur time?", "{brand} ऑर्डर के लिए नकद तैयार नहीं था। ऑनलाइन भुगतान करेंगे या नया दिन और समय?", "{brand} ஆர்டருக்கு பணம் தயாராக இல்லை. ஆன்லைனில் செலுத்துவீர்களா, அல்லது புதிய நாள், நேரமா?"],
+ "need_address": ["I need your full address in one message: house number, area, landmark and 6 digit pincode.", "Poora address ek message mein bhejiye: house number, area, landmark aur 6 digit pincode.", "पूरा पता एक संदेश में भेजिए: मकान नंबर, इलाका, लैंडमार्क और 6 अंकों का पिनकोड।", "முழு முகவரியை ஒரே செய்தியில் அனுப்புங்கள்: வீட்டு எண், பகுதி, அடையாளம், 6 இலக்க பின்கோடு."],
+ "ask": ["Please tell me the day and time: morning, afternoon or evening.", "Din aur time batayein: subah, dopahar ya shaam.", "दिन और समय बताइए: सुबह, दोपहर या शाम।", "நாள், நேரம் சொல்லுங்கள்: காலை, மதியம் அல்லது மாலை."],
  "confirm": ["Please confirm: {what}. Is this correct?", "Confirm kijiye: {what}. Sahi hai?", "पुष्टि करें: {what}। सही है?", "உறுதிப்படுத்துங்கள்: {what}. சரியா?"],
  "done": ["Done. It is updated.", "Ho gaya. Update kar diya hai.", "हो गया। अपडेट कर दिया है।", "முடிந்தது. பதிவு செய்யப்பட்டது."],
  "failed": ["I could not save this yet. Our team will check it.", "Abhi save nahi ho paya. Hamari team check karegi.", "अभी सेव नहीं हो पाया। हमारी टीम देखेगी।", "இன்னும் சேமிக்க முடியவில்லை. எங்கள் குழு பார்க்கும்."],
@@ -96,16 +103,22 @@ class Conversation:
             return say(self.lang, "stop")
         if has(PROMISE, text):
             return say(self.lang, "promise")
-        if self.pending and has(YES, text):
+        if self.pending and has(NO, text):
+            self.pending = None
+            return say(self.lang, "ask")
+        changes = r"\bbut\b|lekin|" + "|".join([p for _, p in DAYS] + list(SLOTS.values()))
+        if self.pending and has(YES, text) and not has(changes, text):
             self._write(*self.pending)
             self.closed = True
             return say(self.lang, "done")
-        if has(RTO, text):
+        if has(RTO, text) and not has(NOT_RTO, text):
             return self._ask("rto", {"reason": "Customer declined"}, "return / வாபஸ் / वापसी" )
-        if has(PREPAID, text):
+        if has(PREPAID, text) and not has(NOT_PREPAID, text):
             return self._ask("payment-mode", {"mode": "prepaid"}, "online / ऑनलाइन / ஆன்லைன்")
-        if self.ndr["reason_code"] == "ADDRESS_ISSUE" and (re.search(r"\d", text) or self.address):
-            return self._address(text)
+        if self.ndr["reason_code"] == "ADDRESS_ISSUE":
+            if re.search(r"(?<!\d)\d{5,7}(?!\d)", text):
+                return self._address(text)
+            return say(self.lang, "need_address")
         return self._reattempt(text)
 
     def _address(self, text):
@@ -115,6 +128,8 @@ class Conversation:
         else:
             self.address = new
         a = self.address
+        if not a["line1"]:
+            return say(self.lang, "need_address")
         ok = bool(a["pincode"]) and len(a["pincode"]) == 6
         if ok:
             try:
@@ -129,12 +144,25 @@ class Conversation:
         return self._ask("address", body, f"{a['line1']}, {a['landmark']}, {a['pincode']}")
 
     def _reattempt(self, text):
+        text = re.sub(NOT_DAY, " ", text, flags=re.I)
         day = next((n for n, p in DAYS if has(p, text)), None)
         slot = next((s for s, p in SLOTS.items() if has(p, text)), None)
-        if day is None or slot is None:
+        if day is None:     # weekday names such as "monday"
+            names = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+            day = next(((i - today().weekday()) % 7 for i, n in enumerate(names) if has(rf"\b{n}\b", text)), None)
+        clock = re.search(r"\b(1[0-2]|[1-9])(?::\d\d)?\s*([ap])\.?m\b", text, re.I)
+        if slot is None and clock:     # "2pm" -> afternoon
+            hour = int(clock.group(1)) % 12 + (12 if clock.group(2).lower() == "p" else 0)
+            slot = "morning" if hour < 12 else "afternoon" if hour < 16 else "evening"
+        # "yes but make it morning": keep the date already being confirmed
+        if day is None and slot and self.pending and self.pending[0] == "reattempt":
+            day = (dt.date.fromisoformat(self.pending[1]["date"]) - today()).days
+        if day is None and slot is None and has(r"match|score|phone batao|recommend|மேட்ச்|मैच", text):
             return say(self.lang, "redirect")
+        if day is None or slot is None:
+            return say(self.lang, "ask")
         date = today() + dt.timedelta(days=day)
-        if date.weekday() == 6:
+        if day > 3 or date.weekday() == 6:
             return say(self.lang, "date")
         body = {"date": date.isoformat(), "slot": slot, "note": "Confirmed on chat"}
         return self._ask("reattempt", body, f"{date:%d-%m-%Y}, {slot}")

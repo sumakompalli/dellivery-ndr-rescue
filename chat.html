@@ -1,53 +1,112 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dellivery chat demo</title>
+<title>Dellivery delivery help</title>
 <style>
- body{font-family:sans-serif;max-width:480px;margin:auto;padding:12px;background:#ece5dd;color:#111}
- #log{height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
- .m{padding:8px 12px;border-radius:10px;max-width:80%;background:#fff}
- .me{align-self:flex-end;background:#dcf8c6}
- input,select,button{font-size:16px;padding:8px}
- #row{display:flex;gap:6px;margin-top:8px} #text{flex:1}
+ *{box-sizing:border-box}
+ body{margin:0;font-family:"Segoe UI",system-ui,"Noto Sans Devanagari","Noto Sans Tamil",sans-serif;background:#23255c;color:#1c1e3a;display:grid;place-items:center;min-height:100vh}
+ main{width:min(440px,100vw);height:min(820px,100vh);height:min(820px,100dvh);background:#eef0fb;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;box-shadow:0 30px 70px #0007}
+ header{background:linear-gradient(135deg,#3b3fa8,#5a3fb0);color:#fff;padding:16px}
+ .top{display:flex;gap:12px;align-items:center}
+ .logo{font-size:24px;background:#ffb627;border-radius:14px;width:46px;height:46px;display:grid;place-items:center}
+ h1{font-size:18px;margin:0} header p{margin:2px 0 0;font-size:13px;opacity:.85}
+ ol{list-style:none;display:flex;margin:16px 0 0;padding:0;font-size:12px;text-align:center}
+ li{flex:1;border-top:4px solid #ffffff40;padding-top:6px;opacity:.65}
+ li.on{border-color:#ffb627;opacity:1;font-weight:600}
+ .setup{display:flex;gap:6px;padding:10px 12px;background:#fff}
+ select,input,button{font:inherit;font-size:14px;border:1px solid #cdd0ee;border-radius:20px;padding:8px 12px;background:#fff;color:inherit}
+ #reason{flex:1;min-width:0}
+ button{cursor:pointer} button:hover{border-color:#3b3fa8}
+ :focus-visible{outline:3px solid #ffb627}
+ #log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background-image:radial-gradient(#c9ccee 1px,transparent 1px);background-size:18px 18px}
+ .m{max-width:82%;padding:10px 14px;border-radius:18px 18px 18px 4px;background:#fff;line-height:1.45;box-shadow:0 2px 6px #23255c1c;animation:pop .2s ease-out}
+ .me{align-self:flex-end;background:#3b3fa8;color:#fff;border-radius:18px 18px 4px 18px}
+ .card{align-self:stretch;max-width:100%;background:#e3f8ec;border:1px solid #8fd8ae;border-radius:14px}
+ @keyframes pop{from{opacity:0;transform:translateY(6px)}}
+ @media (prefers-reduced-motion:reduce){.m{animation:none}}
+ #chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+ #chips button{white-space:nowrap;color:#3b3fa8}
+ form{display:flex;gap:8px;padding:8px 12px 14px;background:#fff}
+ #text{flex:1;min-width:0}
+ #send{background:#ffb627;border-color:#ffb627;font-weight:600}
 </style>
-<h3>Delivery help (demo, pretend TMS)</h3>
-<select id="reason">
- <option>CUSTOMER_NOT_REACHABLE</option><option>ADDRESS_ISSUE</option><option>CUSTOMER_REFUSED</option>
- <option>FUTURE_DELIVERY_REQUESTED</option><option>COD_NOT_READY</option>
-</select>
-<select id="language"><option>en</option><option>hinglish</option><option>hi</option><option>ta</option></select>
-<button id="new">New chat</button>
-<div id="log"></div>
-<div id="row"><input id="text" placeholder="Type a message"><button id="send">Send</button></div>
-<pre id="saved" style="white-space:pre-wrap"></pre>
+</head>
+<body>
+<main>
+ <header>
+  <div class="top"><div class="logo">📦</div><div><h1>Dellivery delivery help</h1><p>Demo with a pretend delivery system</p></div></div>
+  <ol><li id="s0" class="on">Delivery missed</li><li id="s1">Chatting</li><li id="s2">Sorted</li></ol>
+ </header>
+ <div class="setup">
+  <select id="reason" aria-label="What went wrong">
+   <option value="CUSTOMER_NOT_REACHABLE">Customer not reachable</option>
+   <option value="ADDRESS_ISSUE">Wrong address</option>
+   <option value="CUSTOMER_REFUSED">Order refused</option>
+   <option value="FUTURE_DELIVERY_REQUESTED">Deliver later</option>
+   <option value="COD_NOT_READY">Cash not ready</option>
+  </select>
+  <select id="language" aria-label="Language">
+   <option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option><option value="ta">தமிழ்</option>
+  </select>
+  <button id="new" type="button">Restart</button>
+ </div>
+ <div id="log" aria-live="polite"></div>
+ <div id="chips"></div>
+ <form id="form"><input id="text" placeholder="Type a message" autocomplete="off" aria-label="Message"><button id="send">Send</button></form>
+</main>
 <script>
-let id;
 const $ = x => document.getElementById(x);
-function add(text, me) {
+const CHIPS = {
+ en: ["Day after tomorrow evening", "Yes, correct", "I never ordered this", "STOP"],
+ hinglish: ["Parso shaam ko bhej do", "Haan sahi hai", "Maine order hi nahi kiya", "STOP"],
+ hi: ["परसों शाम को भेज दीजिए", "हाँ, सही है", "मैंने यह ऑर्डर नहीं किया", "STOP"],
+ ta: ["நாளை மறுநாள் மாலை", "ஆம், சரி", "ரத்து செய்யுங்கள்", "STOP"]
+};
+const TITLES = {reattempt: "New delivery booked", address: "Address updated", "payment-mode": "Switched to online payment", rto: "Order will be returned", "opt-out": "Messages stopped"};
+let id;
+
+function add(text, cls = "") {
   const d = document.createElement("div");
-  d.className = me ? "m me" : "m"; d.textContent = text;
-  $("log").append(d); d.scrollIntoView();
+  d.className = "m " + cls; d.textContent = text;
+  $("log").append(d); $("log").scrollTop = $("log").scrollHeight;
 }
+function step(n) { [0, 1, 2].forEach(i => $("s" + i).classList.toggle("on", i <= n)); }
 async function post(url, body) {
   const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
 async function start() {
-  const d = await post("/api/demo/start", {reason: $("reason").value, language: $("language").value});
-  id = d.id; $("log").textContent = ""; $("saved").textContent = ""; add(d.text);
+  $("log").textContent = ""; step(0);
+  $("chips").replaceChildren(...CHIPS[$("language").value].map(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = t; b.onclick = () => send(t);
+    return b;
+  }));
+  try {
+    const d = await post("/api/demo/start", {reason: $("reason").value, language: $("language").value});
+    id = d.id; add(d.text);
+  } catch (e) { add("Could not start the chat. Press Restart."); }
 }
-async function send() {
-  const text = $("text").value.trim();
+async function send(text) {
+  text = text.trim();
   if (!text) return;
-  $("text").value = ""; add(text, true);
+  $("text").value = ""; add(text, "me"); step(1);
   try {
     const d = await post("/api/demo/" + id, {text});
-    add(d.text || "This chat is closed. Press New chat.");
-    $("saved").textContent = d.saved.length ? "Saved: " + JSON.stringify(d.saved, null, 1) : "";
-  } catch (e) { add("Something went wrong. Press New chat."); }
+    add(d.text || "This chat is closed. Press Restart.");
+    const s = d.saved.at(-1);
+    if (s && d.text) {
+      step(2);
+      add("✅ " + TITLES[s.action] + (s.date ? ": " + s.date.split("-").reverse().join("-") + ", " + s.slot : ""), "card");
+    }
+  } catch (e) { add("Message not sent. Press Restart."); }
 }
-$("new").onclick = start; $("send").onclick = send;
-$("text").onkeydown = e => { if (e.key === "Enter") send(); };
+$("form").onsubmit = e => { e.preventDefault(); send($("text").value); };
+$("new").onclick = $("reason").onchange = $("language").onchange = start;
 start();
 </script>
+</body>
+</html>

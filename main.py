@@ -3,9 +3,11 @@ import os, uuid
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from agent import Conversation
+from demo import router
 from tms_client import TMSClient, TMSError
 
 app = FastAPI()
+app.include_router(router)
 clients, conversations = {}, {}   # one client per key, so the rate limit is shared
 
 class Start(BaseModel):

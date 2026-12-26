@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dellivery chat demo</title>
+<style>
+ body{font-family:sans-serif;max-width:480px;margin:auto;padding:12px;background:#ece5dd;color:#111}
+ #log{height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+ .m{padding:8px 12px;border-radius:10px;max-width:80%;background:#fff}
+ .me{align-self:flex-end;background:#dcf8c6}
+ input,select,button{font-size:16px;padding:8px}
+ #row{display:flex;gap:6px;margin-top:8px} #text{flex:1}
+</style>
+<h3>Delivery help (demo, pretend TMS)</h3>
+<select id="reason">
+ <option>CUSTOMER_NOT_REACHABLE</option><option>ADDRESS_ISSUE</option><option>CUSTOMER_REFUSED</option>
+ <option>FUTURE_DELIVERY_REQUESTED</option><option>COD_NOT_READY</option>
+</select>
+<select id="language"><option>en</option><option>hinglish</option><option>hi</option><option>ta</option></select>
+<button id="new">New chat</button>
+<div id="log"></div>
+<div id="row"><input id="text" placeholder="Type a message"><button id="send">Send</button></div>
+<pre id="saved" style="white-space:pre-wrap"></pre>
+<script>
+let id;
+const $ = x => document.getElementById(x);
+function add(text, me) {
+  const d = document.createElement("div");
+  d.className = me ? "m me" : "m"; d.textContent = text;
+  $("log").append(d); d.scrollIntoView();
+}
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function start() {
+  const d = await post("/api/demo/start", {reason: $("reason").value, language: $("language").value});
+  id = d.id; $("log").textContent = ""; $("saved").textContent = ""; add(d.text);
+}
+async function send() {
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("text").value = ""; add(text, true);
+  try {
+    const d = await post("/api/demo/" + id, {text});
+    add(d.text || "This chat is closed. Press New chat.");
+    $("saved").textContent = d.saved.length ? "Saved: " + JSON.stringify(d.saved, null, 1) : "";
+  } catch (e) { add("Something went wrong. Press New chat."); }
+}
+$("new").onclick = start; $("send").onclick = send;
+$("text").onkeydown = e => { if (e.key === "Enter") send(); };
+start();
+</script>

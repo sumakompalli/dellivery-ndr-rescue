@@ -7,12 +7,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from agent import Conversation
-from demo import router
+from demo import router, chats as conversations
 from tms_client import TMSClient, TMSError
 
 app = FastAPI()
 app.include_router(router)
-clients, conversations, meta = {}, {}, {}
+clients, meta = {}, {}
 
 
 class Start(BaseModel):

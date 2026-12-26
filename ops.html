@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Delhivery NDR Ops Console</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:24px;background:#f5f6fb;color:#1b1e36}
+ .metrics{display:flex;gap:12px;margin-bottom:16px}
+ .card{background:#fff;padding:12px 16px;border-radius:10px;border:1px solid #dce0f0}
+ table{width:100%;border-collapse:collapse;background:#fff}
+ th,td{padding:10px;border-bottom:1px solid #e6e9f5;text-align:left;font-size:14px}
+ button{padding:6px 10px;border-radius:6px;border:1px solid #3b3fa8;background:#fff;cursor:pointer}
+ pre{background:#111428;color:#e7ecff;padding:10px;border-radius:8px;overflow:auto;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Delhivery NDR Ops Console</h1>
+<div class="metrics" id="metrics"></div>
+<label>Status:
+ <select id="statusFilter" onchange="load()">
+  <option value="">All</option>
+  <option value="initial">initial</option>
+  <option value="collecting_details">collecting_details</option>
+  <option value="awaiting_confirmation">awaiting_confirmation</option>
+  <option value="sorted">sorted</option>
+  <option value="closed">closed</option>
+ </select>
+</label>
+<table><thead><tr><th>ID</th><th>AWB</th><th>Reason</th><th>Status</th><th>Takeover</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table>
+<h3>Timeline</h3><pre id="timeline">Select a conversation</pre>
+<script>
+async function load() {
+  const st = document.getElementById("statusFilter").value;
+  const r = await fetch("/api/ops/conversations" + (st ? "?status=" + encodeURIComponent(st) : ""));
+  const d = await r.json();
+  const m = d.metrics;
+  document.getElementById("metrics").innerHTML =
+    `<div class="card">Contacted: <b>${m.contacted}</b></div>` +
+    `<div class="card">Resolved: <b>${m.resolved}</b></div>` +
+    `<div class="card">Rescued %: <b>${m.rescued_pct}%</b></div>` +
+    `<div class="card">Avg Resolve (s): <b>${m.avg_resolve_sec}</b></div>`;
+  const tb = document.getElementById("rows");
+  tb.innerHTML = "";
+  for (const item of d.items) {
+    const tr = document.createElement("tr");
+    for (const val of [item.id.slice(0,8), item.awb || "", item.reason || "", item.status, item.human_takeover ? "Yes" : "No"]) {
+      const cell = document.createElement("td");
+      cell.textContent = val;
+      tr.append(cell);
+    }
+    const td = document.createElement("td");
+    const viewBtn = document.createElement("button"); viewBtn.textContent = "Timeline";
+    viewBtn.onclick = () => { document.getElementById("timeline").textContent = JSON.stringify(item.timeline, null, 2); };
+    const remBtn = document.createElement("button"); remBtn.textContent = "Remind";
+    remBtn.disabled = Boolean(item.reminded || item.human_takeover || item.status === "closed" || item.status === "sorted");
+    remBtn.onclick = async () => { await fetch(`/api/ops/conversations/${item.id}/reminder`, {method:"POST"}); load(); };
+    const takeBtn = document.createElement("button"); takeBtn.textContent = "Take Over";
+    takeBtn.disabled = Boolean(item.human_takeover || item.status === "closed");
+    takeBtn.onclick = async () => { await fetch(`/api/ops/conversations/${item.id}/takeover`, {method:"POST"}); load(); };
+    td.append(viewBtn, " ", remBtn, " ", takeBtn);
+    tr.append(td);
+    tb.append(tr);
+  }
+}
+load();
+</script>
+</body>
+</html>

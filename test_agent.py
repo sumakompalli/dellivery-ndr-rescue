@@ -24,3 +24,34 @@ def test_yes_but_change_is_not_saved_yet():
 
 def test_new_day_after_rejected_day():
     assert chat("kal nahi, parso shaam")[0].pending[1]["date"] == "2026-12-30"
+
+def test_number_and_note_are_saved():
+    c, tms = chat("day after tomorrow afternoon, call my alternate number 9876543210, leave at gate", "yes")
+    note = tms.saved[0][1]["note"]
+    assert "9876543210" in note and "leave at gate" in note
+
+def test_questions_and_changes_after_booking():
+    c, tms = chat("tomorrow afternoon", "yes", "what time is it?", "ok thanks")
+    assert len(tms.saved) == 1 and not c.closed
+    c.reply("change to evening"); c.reply("yes")
+    assert tms.saved[1][1]["slot"] == "evening" and tms.saved[1][1]["date"] == tms.saved[0][1]["date"]
+
+def test_address_change_is_explained():
+    c, tms = chat()
+    assert "cannot change the address" in c.reply("I want to change my address")
+
+def test_stop_in_other_words():
+    for text in ["please stop messaging me", "message mat karo", "dont message me again"]:
+        c, tms = chat(text)
+        assert c.closed and tms.saved[0][0] == "opt-out", text
+
+def test_free_time_is_not_a_discount_request():
+    assert chat("I am free tomorrow evening")[0].pending
+
+def test_other_ways_of_saying_yes():
+    for word in ["sahi hai", "सही है", "சரி", "confirm", "sure"]:
+        assert len(chat("tomorrow afternoon", word)[1].saved) == 1, word
+
+def test_reschedule_asked_as_a_question():
+    c, _ = chat("tomorrow afternoon", "yes", "can you come day after tomorrow evening?")
+    assert c.pending[1]["slot"] == "evening"

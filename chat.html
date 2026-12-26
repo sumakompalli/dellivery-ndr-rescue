@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dellivery delivery help</title>
+<title>Delhivery delivery help</title>
 <style>
  *{box-sizing:border-box}
  body{margin:0;font-family:"Segoe UI",system-ui,"Noto Sans Devanagari","Noto Sans Tamil",sans-serif;background:#23255c;color:#1c1e3a;display:grid;place-items:center;min-height:100vh}
  main{width:min(440px,100vw);height:min(820px,100vh);height:min(820px,100dvh);background:#eef0fb;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;box-shadow:0 30px 70px #0007}
+ header,.setup,#chips,form{flex-shrink:0}
  header{background:linear-gradient(135deg,#3b3fa8,#5a3fb0);color:#fff;padding:16px}
  .top{display:flex;gap:12px;align-items:center}
  .logo{font-size:24px;background:#ffb627;border-radius:14px;width:46px;height:46px;display:grid;place-items:center}
@@ -20,13 +21,13 @@
  #reason{flex:1;min-width:0}
  button{cursor:pointer} button:hover{border-color:#3b3fa8}
  :focus-visible{outline:3px solid #ffb627}
- #log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background-image:radial-gradient(#c9ccee 1px,transparent 1px);background-size:18px 18px}
+ #log{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background-image:radial-gradient(#c9ccee 1px,transparent 1px);background-size:18px 18px}
  .m{max-width:82%;padding:10px 14px;border-radius:18px 18px 18px 4px;background:#fff;line-height:1.45;box-shadow:0 2px 6px #23255c1c;animation:pop .2s ease-out}
  .me{align-self:flex-end;background:#3b3fa8;color:#fff;border-radius:18px 18px 4px 18px}
  .card{align-self:stretch;max-width:100%;background:#e3f8ec;border:1px solid #8fd8ae;border-radius:14px}
  @keyframes pop{from{opacity:0;transform:translateY(6px)}}
  @media (prefers-reduced-motion:reduce){.m{animation:none}}
- #chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+ #chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px}
  #chips button{white-space:nowrap;color:#3b3fa8}
  form{display:flex;gap:8px;padding:8px 12px 14px;background:#fff}
  #text{flex:1;min-width:0}
@@ -36,7 +37,7 @@
 <body>
 <main>
  <header>
-  <div class="top"><div class="logo">📦</div><div><h1>Dellivery delivery help</h1><p>Demo with a pretend delivery system</p></div></div>
+  <div class="top"><div class="logo">📦</div><div><h1>Delhivery delivery help</h1><p id="subtitle">Demo with a pretend delivery system</p></div></div>
   <ol><li id="s0" class="on">Delivery missed</li><li id="s1">Chatting</li><li id="s2">Sorted</li></ol>
  </header>
  <div class="setup">
@@ -58,54 +59,238 @@
 </main>
 <script>
 const $ = x => document.getElementById(x);
-const CHIPS = {
- en: ["Day after tomorrow evening", "Yes, correct", "I never ordered this", "STOP"],
- hinglish: ["Parso shaam ko bhej do", "Haan sahi hai", "Maine order hi nahi kiya", "STOP"],
- hi: ["परसों शाम को भेज दीजिए", "हाँ, सही है", "मैंने यह ऑर्डर नहीं किया", "STOP"],
- ta: ["நாளை மறுநாள் மாலை", "ஆம், சரி", "ரத்து செய்யுங்கள்", "STOP"]
+const UI = {
+  en: {
+    title: "Delhivery delivery help",
+    sub: "Demo with a pretend delivery system",
+    steps: ["Delivery missed", "Chatting", "Sorted"],
+    reasonLabel: "What went wrong",
+    langLabel: "Language",
+    msgLabel: "Message",
+    reasons: {
+      CUSTOMER_NOT_REACHABLE: "Customer not reachable",
+      ADDRESS_ISSUE: "Wrong address",
+      CUSTOMER_REFUSED: "Order refused",
+      FUTURE_DELIVERY_REQUESTED: "Deliver later",
+      COD_NOT_READY: "Cash not ready"
+    },
+    restart: "Restart",
+    placeholder: "Type a message",
+    send: "Send",
+    yes: "Yes, correct",
+    change: "Change details",
+    booked: "What is booked?",
+    pay: "Pay online",
+    never: "I never ordered this",
+    stop: "STOP",
+    slot: "Day after tomorrow evening",
+    addr: "Flat 302, Shanti Apartments, near SBI ATM, 500032",
+    closed: "This chat is closed. Press Restart.",
+    altLabel: "Alt",
+    noteLabel: "Note",
+    slots: { morning: "morning", afternoon: "afternoon", evening: "evening" }
+  },
+  hinglish: {
+    title: "Delhivery delivery help",
+    sub: "Demo delivery system",
+    steps: ["Delivery miss hui", "Baat jaari", "Ho gaya"],
+    reasonLabel: "Kya dikkat hui",
+    langLabel: "Bhasha",
+    msgLabel: "Message",
+    reasons: {
+      CUSTOMER_NOT_REACHABLE: "Customer se baat nahi hui",
+      ADDRESS_ISSUE: "Address galat hai",
+      CUSTOMER_REFUSED: "Order refuse hua",
+      FUTURE_DELIVERY_REQUESTED: "Baad mein deliver",
+      COD_NOT_READY: "Cash ready nahi tha"
+    },
+    restart: "Dobara shuru",
+    placeholder: "Message likhiye",
+    send: "Bhejo",
+    yes: "Haan sahi hai",
+    change: "Details badlo",
+    booked: "Kya book hua?",
+    pay: "Online pay karunga",
+    never: "Maine order hi nahi kiya",
+    stop: "Message band karo",
+    slot: "Parso shaam ko bhej do",
+    addr: "Flat 302, Shanti Apartments, SBI ATM ke paas, 500032",
+    closed: "Chat band hai. Dobara shuru dabayein.",
+    altLabel: "Alt",
+    noteLabel: "Note",
+    slots: { morning: "subah", afternoon: "dopahar", evening: "shaam" }
+  },
+  hi: {
+    title: "Delhivery delivery help",
+    sub: "डेमो डिलीवरी सिस्टम",
+    steps: ["डिलीवरी छूटी", "चैट जारी", "तय हो गया"],
+    reasonLabel: "क्या समस्या हुई",
+    langLabel: "भाषा",
+    msgLabel: "संदेश",
+    reasons: {
+      CUSTOMER_NOT_REACHABLE: "ग्राहक से संपर्क नहीं",
+      ADDRESS_ISSUE: "गलत पता",
+      CUSTOMER_REFUSED: "ऑर्डर अस्वीकार",
+      FUTURE_DELIVERY_REQUESTED: "बाद में डिलीवरी",
+      COD_NOT_READY: "नकद तैयार नहीं"
+    },
+    restart: "रीस्टार्ट",
+    placeholder: "संदेश लिखें",
+    send: "भेजें",
+    yes: "हाँ, सही है",
+    change: "विवरण बदलें",
+    booked: "क्या बुक हुआ?",
+    pay: "ऑनलाइन भुगतान करूँगा",
+    never: "मैंने यह ऑर्डर नहीं किया",
+    stop: "संदेश बंद करें",
+    slot: "परसों शाम को भेज दीजिए",
+    addr: "फ्लैट 302, शांति अपार्टमेंट्स, एसबीआई एटीएम के पास, 500032",
+    closed: "यह चैट बंद है। रीस्टार्ट दबाएँ।",
+    altLabel: "वैकल्पिक नंबर",
+    noteLabel: "नोट",
+    slots: { morning: "सुबह", afternoon: "दोपहर", evening: "शाम" }
+  },
+  ta: {
+    title: "Delhivery delivery help",
+    sub: "டெமோ டெலிவரி அமைப்பு",
+    steps: ["டெலிவரி தவறியது", "உரையாடல்", "முடிந்தது"],
+    reasonLabel: "என்ன சிக்கல்",
+    langLabel: "மொழி",
+    msgLabel: "செய்தி",
+    reasons: {
+      CUSTOMER_NOT_REACHABLE: "தொடர்பு கொள்ள முடியவில்லை",
+      ADDRESS_ISSUE: "தவறான முகவரி",
+      CUSTOMER_REFUSED: "ஆர்டர் நிராகரிப்பு",
+      FUTURE_DELIVERY_REQUESTED: "பின்னர் டெலிவரி",
+      COD_NOT_READY: "பணம் தயாராக இல்லை"
+    },
+    restart: "மீண்டும் தொடங்கு",
+    placeholder: "செய்தியை உள்ளிடவும்",
+    send: "அனுப்பு",
+    yes: "ஆம், சரி",
+    change: "விவரங்களை மாற்று",
+    booked: "என்ன பதிவு?",
+    pay: "ஆன்லைனில் செலுத்துகிறேன்",
+    never: "நான் ஆர்டர் செய்யவில்லை",
+    stop: "செய்திகளை நிறுத்து",
+    slot: "நாளை மறுநாள் மாலை",
+    addr: "பிளாட் 302, சாந்தி அபார்ட்மென்ட்ஸ், எஸ்பிஐ ஏடிஎம் அருகில், 500032",
+    closed: "இந்த உரையாடல் முடிந்தது. மீண்டும் தொடங்கவும்.",
+    altLabel: "மாற்று எண்",
+    noteLabel: "குறிப்பு",
+    slots: { morning: "காலை", afternoon: "மதியம்", evening: "மாலை" }
+  }
 };
-const TITLES = {reattempt: "New delivery booked", address: "Address updated", "payment-mode": "Switched to online payment", rto: "Order will be returned", "opt-out": "Messages stopped"};
-let id;
-
+const TITLES = {
+  reattempt: { en: "New delivery booked", hinglish: "Naya delivery slot book", hi: "नई डिलीवरी बुक हुई", ta: "புதிய டெலிவரி பதிவு" },
+  address: { en: "Address updated", hinglish: "Address update hua", hi: "पता अपडेट हुआ", ta: "முகவரி புதுப்பிக்கப்பட்டது" },
+  "payment-mode": { en: "Switched to online payment", hinglish: "Online payment set", hi: "ऑनलाइन भुगतान चुना गया", ta: "ஆன்லைன் கட்டணத்திற்கு மாற்றப்பட்டது" },
+  rto: { en: "Order will be returned", hinglish: "Order return hoga", hi: "ऑर्डर वापस किया जाएगा", ta: "ஆர்டர் திருப்பி அனுப்பப்படும்" },
+  "opt-out": { en: "Messages stopped", hinglish: "Messages band", hi: "संदेश बंद किए गए", ta: "செய்திகள் நிறுத்தப்பட்டன" }
+};
+let id = null, count = 0, lastState = null, lastEditing = false, lastSaved = null;
+function lang() { return $("language").value; }
+function applyLabels() {
+  const u = UI[lang()];
+  document.documentElement.lang = lang() === "hinglish" ? "en" : lang();
+  document.title = u.title; $("subtitle").textContent = u.sub;
+  u.steps.forEach((t, i) => $("s" + i).textContent = t);
+  $("reason").setAttribute("aria-label", u.reasonLabel);
+  $("language").setAttribute("aria-label", u.langLabel);
+  $("text").setAttribute("aria-label", u.msgLabel);
+  Array.from($("reason").options).forEach(opt => {
+    if (u.reasons[opt.value]) opt.textContent = u.reasons[opt.value];
+  });
+  $("new").textContent = u.restart; $("text").placeholder = u.placeholder; $("send").textContent = u.send;
+}
+function chips(list) {
+  $("chips").replaceChildren(...list.map(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = t; b.onclick = () => send(t); return b;
+  }));
+}
 function add(text, cls = "") {
   const d = document.createElement("div");
   d.className = "m " + cls; d.textContent = text;
   $("log").append(d); $("log").scrollTop = $("log").scrollHeight;
 }
 function step(n) { [0, 1, 2].forEach(i => $("s" + i).classList.toggle("on", i <= n)); }
+function syncChips(status, editing, lastSaved) {
+  const u = UI[lang()];
+  if (status === "closed") return chips([]);
+  if (status === "awaiting_confirmation" && !editing) return chips([u.yes, u.change]);
+  if (status === "sorted") return chips((lastSaved?.action === "rto" || lastSaved?.action === "opt-out") ? [] : [u.booked]);
+  const reason = $("reason").value;
+  if (reason === "ADDRESS_ISSUE") return chips([u.addr, u.never, u.stop]);
+  if (reason === "COD_NOT_READY") return chips([u.pay, u.slot, u.never, u.stop]);
+  return chips([u.slot, u.never, u.stop]);
+}
+function formatCard(s, state) {
+  const l = lang();
+  const u = UI[l];
+  const title = (TITLES[s.action] && TITLES[s.action][l]) || s.action;
+  if (s.action === "rto" || s.action === "opt-out") {
+    return "✅ " + title;
+  }
+  const parts = [];
+  if (s.date) {
+    const slotText = s.slot ? (u.slots[s.slot] || s.slot) : "";
+    parts.push(s.date.split("-").reverse().join("-") + (slotText ? ", " + slotText : ""));
+  }
+  if (s.line1 || s.pincode) parts.push([s.line1, s.landmark, s.pincode].filter(Boolean).join(", "));
+  if (state?.alternatePhone) parts.push(u.altLabel + ": " + state.alternatePhone);
+  if (state?.deliveryNote) parts.push(u.noteLabel + ": " + state.deliveryNote);
+  return "✅ " + title + (parts.length ? ": " + parts.join(" | ") : "");
+}
 async function post(url, body) {
-  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
 async function start() {
-  $("log").textContent = ""; step(0);
-  $("chips").replaceChildren(...CHIPS[$("language").value].map(t => {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = t; b.onclick = () => send(t);
-    return b;
-  }));
+  applyLabels(); $("log").textContent = ""; step(0); count = 0; lastState = null; lastEditing = false; lastSaved = null;
+  syncChips("initial", false, null);
   try {
-    const d = await post("/api/demo/start", {reason: $("reason").value, language: $("language").value});
-    id = d.id; add(d.text);
-  } catch (e) { add("Could not start the chat. Press Restart."); }
+    const d = await post("/api/demo/start", { reason: $("reason").value, language: lang() });
+    id = d.id; lastState = d.bookingState; lastEditing = Boolean(d.editing); lastSaved = (d.saved || []).at(-1) || null;
+    add(d.text);
+  } catch { add(UI[lang()].closed); }
+}
+async function onLanguageChange() {
+  applyLabels();
+  if (!id) return start();
+  try {
+    const d = await post("/api/demo/" + id + "/language", { language: lang() });
+    lastState = d.bookingState;
+    lastEditing = Boolean(d.editing);
+    lastSaved = (d.saved || []).at(-1) || lastSaved;
+    syncChips(d.status || d.bookingState?.status || "initial", lastEditing, lastSaved);
+  } catch {
+    syncChips(lastState?.status || "initial", lastEditing, lastSaved);
+  }
 }
 async function send(text) {
   text = text.trim();
-  if (!text) return;
-  $("text").value = ""; add(text, "me"); step(1);
+  if (!text || !id) return;
+  $("text").value = ""; add(text, "me"); if (!count) step(1);
   try {
-    const d = await post("/api/demo/" + id, {text});
-    add(d.text || "This chat is closed. Press Restart.");
-    const s = d.saved.at(-1);
-    if (s && d.text) {
-      step(2);
-      add("✅ " + TITLES[s.action] + (s.date ? ": " + s.date.split("-").reverse().join("-") + ", " + s.slot : ""), "card");
+    const d = await post("/api/demo/" + id, { text, language: lang() });
+    lastState = d.bookingState;
+    const s = (d.saved || []).at(-1) || null;
+    lastEditing = Boolean(d.editing);
+    lastSaved = s;
+    add(d.text || UI[lang()].closed);
+    syncChips(d.status, lastEditing, s);
+    if (d.saved.length > count) {
+      count = d.saved.length;
+      if (d.status !== "closed") step(2);
+      add(formatCard(s, d.bookingState), "card");
     }
-  } catch (e) { add("Message not sent. Press Restart."); }
+  } catch { syncChips(lastState?.status || "initial", lastEditing, lastSaved); }
 }
 $("form").onsubmit = e => { e.preventDefault(); send($("text").value); };
-$("new").onclick = $("reason").onchange = $("language").onchange = start;
+$("new").onclick = $("reason").onchange = start;
+$("language").onchange = onLanguageChange;
 start();
 </script>
 </body>
